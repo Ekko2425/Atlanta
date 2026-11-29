@@ -116,9 +116,9 @@ def parse_event(line, file_date, file_path, byte_offset):
         placed = re.search(r" placed (.+)$", body)
         if placed:
             payload["object"] = placed.group(1)[:180]
-    elif " Built " in body:
+    elif re.search(r"\bBuilt\b", body):
         event_type = "construction_completed"
-        built = re.search(r" Built (.+)$", body)
+        built = re.search(r"\bBuilt\s+(.+)$", body)
         if built:
             payload["construction"] = built.group(1)[:180]
     elif re.search(r"\bperformed\s+Emote\b", body, re.IGNORECASE):
