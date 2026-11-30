@@ -98,7 +98,7 @@ begin
     when 'expressive' then 20
     else 0 end), 0)::integer
   into v_earned
-  from jsonb_array_elements(coalesce(v_dashboard->'achievements', '[]'::jsonb)) a
+  from jsonb_array_elements(coalesce(v_dashboard->'achievements', '[]'::jsonb)) as items(a)
   where coalesce((a->>'unlocked')::boolean, false);
 
   select coalesce(sum(t.amount), 0)::integer
@@ -151,6 +151,7 @@ declare
   v_balance integer := 0;
 begin
   if v_user_id is null then raise exception 'Debés iniciar sesión.'; end if;
+  perform pg_advisory_xact_lock(hashtextextended(v_user_id::text, 0));
 
   select * into v_frame
   from public.profile_frame_catalog
@@ -177,7 +178,7 @@ begin
     when 'expressive' then 20
     else 0 end), 0)::integer
   into v_earned
-  from jsonb_array_elements(coalesce(v_dashboard->'achievements', '[]'::jsonb)) a
+  from jsonb_array_elements(coalesce(v_dashboard->'achievements', '[]'::jsonb)) as items(a)
   where coalesce((a->>'unlocked')::boolean, false);
 
   select coalesce(sum(amount), 0)::integer into v_spent
@@ -233,7 +234,9 @@ grant execute on function public.get_my_profile_frames() to authenticated;
 grant execute on function public.buy_profile_frame(text) to authenticated;
 grant execute on function public.equip_profile_frame(text) to authenticated;
 
-create or replace function public.get_public_player_profile(p_user_id uuid)
+drop function if exists public.get_public_player_profile(uuid);
+
+create function public.get_public_player_profile(p_user_id uuid)
 returns table (
   id uuid,
   username text,
