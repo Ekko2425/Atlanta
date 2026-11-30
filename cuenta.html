@@ -345,8 +345,8 @@ input:focus,textarea:focus,button:focus-visible,a:focus-visible{outline:2px soli
       const cost=document.createElement("small");cost.textContent=item.is_free?"Gratis":item.price_points+" puntos";
       const action=document.createElement("button");action.type="button";
       const equipped=item.id===frameState.equipped_frame_id;
-      action.textContent=equipped?"Equipado":item.owned?"Equipar":"Comprar";
-      action.disabled=equipped;
+      action.textContent=equipped?"Equipado":item.owned?"Equipar":frameState.linked?"Comprar":"Vinculá DayZ";
+      action.disabled=equipped||(!item.owned&&!frameState.linked);
       action.onclick=async()=>{
         action.disabled=true;
         try{
