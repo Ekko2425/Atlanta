@@ -85,7 +85,7 @@ input:focus,textarea:focus,button:focus-visible,a:focus-visible{outline:2px soli
 </div>
 <p id="dayz-message" class="message" role="status" aria-live="polite"></p>
 <div id="dayz-stat-grid" class="dayz-stats" hidden></div>
-<div class="dayz-achievement-head" style="margin-top:22px"><h3 style="margin:0;border:0;padding:0">🏆 Logros</h3><a class="secondary" href="logros.html" style="text-decoration:none">Ver logros completados ↗</a></div>
+<div class="dayz-achievement-head" style="margin-top:22px"><h3 style="margin:0;border:0;padding:0">🏆 Logros</h3><div style="display:flex;gap:8px;flex-wrap:wrap"><a class="secondary" href="logros.html" style="text-decoration:none">Ver logros completados ↗</a><a class="secondary" href="canjear-puntos.html" style="text-decoration:none">Canjear puntos de logro ↗</a></div></div>
 <div id="dayz-achievements" class="dayz-achievements"><p class="muted small">Vinculá tu cuenta para consultar tus logros.</p></div>
 </section>
 
@@ -148,6 +148,7 @@ input:focus,textarea:focus,button:focus-visible,a:focus-visible{outline:2px soli
    const container=$("dayz-achievements");container.replaceChildren();
    const pending=(rows||[]).filter(item=>!item.unlocked);
    if(!pending.length){const p=document.createElement("p");p.className="muted small";p.textContent="¡Completaste todos los logros disponibles!";container.append(p);return}
+   const achievementPoints={first_connection:10,regular_survivor:30,first_kill:20,hunter:50,builder:30,expressive:20};
    const achievementImages={
      first_connection:"assets/logros/logro-1.png",
      regular_survivor:"assets/logros/superviviente-habitual.png",
@@ -173,7 +174,7 @@ input:focus,textarea:focus,button:focus-visible,a:focus-visible{outline:2px soli
      const name=document.createElement("strong");name.textContent=item.name;
      const state=document.createElement("span");state.className="dayz-state";state.textContent="En progreso";
      head.append(name,state);
-     const description=document.createElement("p");description.textContent=item.description;
+     const description=document.createElement("p");description.textContent=item.description+" · "+(achievementPoints[item.achievement_key]||0)+" puntos";
      const progress=document.createElement("div");progress.className="dayz-progress";
      const fill=document.createElement("span");const target=Math.max(1,Number(item.target)||1);const current=Math.max(0,Number(item.progress)||0);
      fill.style.width=Math.min(100,current/target*100)+"%";progress.append(fill);
