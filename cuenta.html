@@ -327,6 +327,53 @@ input:focus,textarea:focus,button:focus-visible,a:focus-visible{outline:2px soli
    }catch(error){status.textContent="No se pudieron cargar los logros de este jugador."}
  }
  function openPlayerProfile(id){location.href="cuenta.html?profile="+encodeURIComponent(id)}
+ async function loadProfileFrames(){
+  const store=$("profile-frame-store"),balance=$("frame-balance");
+  store.replaceChildren();balance.textContent="Consultando colección y puntos…";
+  try{
+    const {data,error}=await client.rpc("get_my_profile_frames");
+    if(error)throw error;
+    frameState=data||{};
+    balance.textContent="Saldo disponible: "+Number(frameState.available_points||0).toLocaleString("es-AR")+" puntos";
+    for(const item of frameState.frames||[]){
+      const card=document.createElement("article");card.className="frame-option"+(item.id===frameState.equipped_frame_id?" selected":"");
+      const preview=document.createElement("div");preview.className="frame-preview";
+      const avatar=document.createElement("img");avatar.src=avatarUrl(profile)||DEFAULT_FRIEND_AVATAR;avatar.alt="Vista previa del marco "+item.name;
+      const overlay=document.createElement("img");overlay.src=frameUrl(item.id)||"";overlay.alt="";overlay.onerror=()=>{overlay.hidden=true};
+      preview.append(avatar,overlay);
+      const name=document.createElement("strong");name.textContent=item.name;
+      const cost=document.createElement("small");cost.textContent=item.is_free?"Gratis":item.price_points+" puntos";
+      const action=document.createElement("button");action.type="button";
+      const equipped=item.id===frameState.equipped_frame_id;
+      action.textContent=equipped?"Equipado":item.owned?"Equipar":"Comprar";
+      action.disabled=equipped;
+      action.onclick=async()=>{
+        action.disabled=true;
+        try{
+          if(item.owned){
+            const {error: equipError}=await client.rpc("equip_profile_frame",{p_frame_id:item.id});
+            if(equipError)throw equipError;
+            profile.equipped_frame_id=item.id;renderAvatar(avatarUrl(profile),profile.username);
+            msg($("frame-message"),"Marco "+item.name+" equipado.","success");
+          }else{
+            if(!confirm("¿Comprar el marco "+item.name+" por "+item.price_points+" puntos?"))return;
+            const {error: buyError}=await client.rpc("buy_profile_frame",{p_frame_id:item.id});
+            if(buyError)throw buyError;
+            msg($("frame-message"),"¡Marco "+item.name+" desbloqueado!","success");
+          }
+          await loadProfileFrames();
+        }catch(err){msg($("frame-message"),err.message||"No se pudo completar la operación.","error")}
+        finally{action.disabled=false}
+      };
+      card.append(preview,name,cost,action);store.append(card);
+    }
+    if(!frameState.linked)msg($("frame-message"),"Vinculá tu cuenta con DayZ para comprar marcos con puntos. Los dos marcos gratuitos ya están disponibles.","");
+    else msg($("frame-message"),"Los marcos que desbloquees quedarán guardados en tu cuenta.","");
+  }catch(err){
+    balance.textContent="No se pudo cargar el inventario de marcos.";
+    msg($("frame-message"),"Ejecutá primero la migración de marcos en Supabase. "+(err.message||""),"error");
+  }
+}
  async function loadProfile(){const {data,error}=await client.from("profiles").select("id,username,created_at,avatar_path,steam_id,bio,vip_rank").eq("id",user.id).single();if(error)throw error;renderProfile(data)}
  const DEFAULT_FRIEND_AVATAR="data:image/svg+xml;charset=UTF-8,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#35465a"/><stop offset="1" stop-color="#18232e"/></linearGradient></defs><rect width="128" height="128" rx="18" fill="url(#g)"/><circle cx="64" cy="49" r="25" fill="#b9c5ff"/><path d="M22 116c4-27 20-41 42-41s38 14 42 41" fill="#b9c5ff"/><path d="M37 44c2-22 16-32 30-32 17 0 28 13 27 31-9-7-18-11-29-11-10 0-19 4-28 12z" fill="#202b38"/><path d="M45 55h38" stroke="#35465a" stroke-width="5" stroke-linecap="round"/><circle cx="54" cy="48" r="3" fill="#202b38"/><circle cx="74" cy="48" r="3" fill="#202b38"/></svg>');
  function friendCard(container,p,actions){const card=document.createElement("div");card.className="friend-card";const img=document.createElement("img");img.className="friend-avatar";img.alt="Avatar de "+(p.username||"jugador");img.src=avatarUrl(p)||DEFAULT_FRIEND_AVATAR;img.onerror=()=>{img.onerror=null;img.src=DEFAULT_FRIEND_AVATAR};const meta=document.createElement("div");meta.className="friend-meta";const strong=document.createElement("strong");const profileLink=document.createElement("a");profileLink.href="cuenta.html?profile="+encodeURIComponent(p.id);profileLink.textContent=p.username||"Jugador";profileLink.setAttribute("aria-label","Ver perfil de "+profileLink.textContent);strong.append(profileLink);const small=document.createElement("small");small.textContent=p.steam_id||"SteamID64 no informado";meta.append(strong,small);const buttons=document.createElement("div");buttons.className="friend-actions";for(const item of actions){const b=document.createElement("button");b.type="button";b.className=item.danger?"secondary danger":"secondary";b.textContent=item.label;b.onclick=item.run;buttons.append(b)}card.append(img,meta,buttons);container.append(card)}
