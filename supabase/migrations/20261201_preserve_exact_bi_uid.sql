@@ -7,6 +7,16 @@ begin;
 alter table public.dayz_player_links
   drop constraint if exists dayz_player_links_bi_uid_check;
 
+-- Restaurar el BI UID original de KayDash si la migración anterior le quitó "_c=".
+-- Solo se modifica la coincidencia exacta de sus 41 caracteres truncados.
+update public.dayz_player_links
+set bi_uid = 'i_hUWr2xRgZJ-262h7rjddhYm2nCbmsF1PQ9gLuoS_c='
+where bi_uid = 'i_hUWr2xRgZJ-262h7rjddhYm2nCbmsF1PQ9gLuoS'
+  and not exists (
+    select 1 from public.dayz_player_links existing
+    where existing.bi_uid = 'i_hUWr2xRgZJ-262h7rjddhYm2nCbmsF1PQ9gLuoS_c='
+  );
+
 -- Se permiten temporalmente 41 caracteres en registros históricos ya afectados
 -- por la migración anterior. Las vinculaciones nuevas exigen exactamente 44.
 alter table public.dayz_player_links
