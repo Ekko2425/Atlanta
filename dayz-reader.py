@@ -15,7 +15,8 @@ from urllib.request import Request, urlopen
 import paramiko
 
 UID = r"[A-Za-z0-9_=-]{44}"
-UID_RE = re.compile(r"(?<![A-Za-z0-9])(?!id=)" + UID + r"(?![A-Za-z0-9_=])")
+UID_RE = re.compile(UID)
+PLAYER_UID_RE = re.compile(r"\\bid=(" + UID + r")")
 CHAT_RE = re.compile(
     r'Chat\("([^"]+)"\(id=(' + UID + r')\)\):\s*\+(?:\d+\+)?ATLANTA\s+([A-Fa-f0-9]{12})\b',
     re.IGNORECASE,
@@ -85,7 +86,7 @@ def parse_event(line, file_date, file_path, byte_offset):
     except ValueError:
         occurred_at = None
 
-    uids = UID_RE.findall(body)
+    uids = PLAYER_UID_RE.findall(body)
     names = re.findall(r'Player "([^"]+)"', body)
     event_type = None
     # En líneas de conexión DayZ, el BI UID aparece dentro de id=:
