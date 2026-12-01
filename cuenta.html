@@ -151,7 +151,7 @@ input:focus,textarea:focus,button:focus-visible,a:focus-visible{outline:2px soli
    const container=$("dayz-achievements");container.replaceChildren();
    const pending=(rows||[]).filter(item=>!item.unlocked);
    if(!pending.length){const p=document.createElement("p");p.className="muted small";p.textContent="¡Completaste todos los logros disponibles!";container.append(p);return}
-   const achievementPoints={first_connection:10,regular_survivor:30,first_kill:20,hunter:50,builder:30,expressive:20};
+   const achievementPoints={first_connection:10,regular_survivor:30,first_kill:20,hunter:50,builder:30,builder_2:50,builder_3:120,expressive:20};
    const achievementImages={
      first_connection:"assets/logros/logro-1.png",
      regular_survivor:"assets/logros/superviviente-habitual.png",
@@ -329,8 +329,11 @@ input:focus,textarea:focus,button:focus-visible,a:focus-visible{outline:2px soli
        first_kill:"assets/logros/logro-3.png",
        hunter:"assets/logros/cazador.png",
        builder:"assets/logros/logro-5.png",
+       builder_2:"assets/logros/constructor-2.png",
+       builder_3:"assets/logros/constructor-3.png",
        expressive:"assets/logros/logro-6.png"
      };
+     const achievementPoints={first_connection:10,regular_survivor:30,first_kill:20,hunter:50,builder:30,builder_2:50,builder_3:120,expressive:20};
      for(const item of completed){
        const card=document.createElement("article");card.className="public-achievement";
        const imageSrc=achievementImages[item.achievement_key];
@@ -344,7 +347,8 @@ input:focus,textarea:focus,button:focus-visible,a:focus-visible{outline:2px soli
        const name=document.createElement("strong");name.textContent=item.name;
        const state=document.createElement("span");state.className="public-achievement-state";state.textContent="✓ Completado";
        const description=document.createElement("p");description.textContent=item.description;
-       head.append(name,state);content.append(head,description);card.append(content);list.append(card);
+       const reward=document.createElement("p");reward.className="dayz-points-uncompleted";reward.textContent="Recompensa: +"+(achievementPoints[item.achievement_key]||0)+" puntos";
+       head.append(name,state);content.append(head,description,reward);card.append(content);list.append(card);
      }
    }catch(error){status.textContent="No se pudieron cargar los logros de este jugador."}
  }
