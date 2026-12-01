@@ -1,7 +1,7 @@
 -- Atlanta DayZ: Constructor II y Constructor III con desbloqueo encadenado.
--- Constructor II: requiere completar Constructor (10) y alcanza 50 construcciones.
--- Constructor III: requiere completar Constructor II (50) y alcanza 200 construcciones.
--- Estos logros no suman puntos: no se modifica ningún sistema de puntos.
+-- Constructor II requiere haber completado Constructor (10) y alcanza 50.
+-- Constructor III requiere haber completado Constructor II (50) y alcanza 200.
+-- No se modifican ni agregan puntos por estos logros.
 
 insert into public.dayz_achievement_definitions
   (achievement_key, name, description, rule, active)
@@ -191,28 +191,12 @@ begin
     and (d.achievement_key <> 'builder_2' or (
       select count(*) from public.dayz_events e
       where e.event_type = 'construction_completed'
-        and regexp_replace(regexp_replace(e.player_uid, '^id=', ''), '_c=
-
-  return jsonb_build_object('linked', true, 'achievements', v_achievements);
-end;
-$$;
-
-revoke all on function public.get_public_player_achievements(uuid) from public;
-grant execute on function public.get_public_player_achievements(uuid) to anon, authenticated;
-, '') = v_normalized_uid
+        and replace(replace(e.player_uid, 'id=', ''), '_c=', '') = v_normalized_uid
     ) >= 10)
     and (d.achievement_key <> 'builder_3' or (
       select count(*) from public.dayz_events e
       where e.event_type = 'construction_completed'
-        and regexp_replace(regexp_replace(e.player_uid, '^id=', ''), '_c=
-
-  return jsonb_build_object('linked', true, 'achievements', v_achievements);
-end;
-$$;
-
-revoke all on function public.get_public_player_achievements(uuid) from public;
-grant execute on function public.get_public_player_achievements(uuid) to anon, authenticated;
-, '') = v_normalized_uid
+        and replace(replace(e.player_uid, 'id=', ''), '_c=', '') = v_normalized_uid
     ) >= 50);
 
   return jsonb_build_object('linked', true, 'achievements', v_achievements);
