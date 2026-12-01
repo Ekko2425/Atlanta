@@ -1,4 +1,12 @@
--- Atlanta DayZ: progresión Constructor II y III, corregida. Ejecutar en Supabase SQL Editor.\n\ninsert into public.dayz_achievement_definitions (achievement_key, name, description, rule, active)\nvalues\n ('builder_2','Constructor II','Completá 50 construcciones. Se habilita tras Constructor (10).','{\"event_type\":\"construction_completed\",\"uid_field\":\"player_uid\",\"target\":50}'::jsonb,true),\n ('builder_3','Constructor III','Completá 200 construcciones. Se habilita tras Constructor II (50).','{\"event_type\":\"construction_completed\",\"uid_field\":\"player_uid\",\"target\":200}'::jsonb,true)\non conflict (achievement_key) do update set name=excluded.name, description=excluded.description, rule=excluded.rule, active=excluded.active;\n\n-- Atlanta DayZ: panel privado de estadísticas, logros y vinculación.
+-- Atlanta DayZ: progresión Constructor II y III, corregida. Ejecutar en Supabase SQL Editor.
+
+insert into public.dayz_achievement_definitions (achievement_key, name, description, rule, active)
+values
+ ('builder_2','Constructor II','Completá 50 construcciones. Se habilita tras Constructor (10).','{\"event_type\":\"construction_completed\",\"uid_field\":\"player_uid\",\"target\":50}'::jsonb,true),
+ ('builder_3','Constructor III','Completá 200 construcciones. Se habilita tras Constructor II (50).','{\"event_type\":\"construction_completed\",\"uid_field\":\"player_uid\",\"target\":200}'::jsonb,true)
+on conflict (achievement_key) do update set name=excluded.name, description=excluded.description, rule=excluded.rule, active=excluded.active;
+
+-- Atlanta DayZ: panel privado de estadísticas, logros y vinculación.
 -- Ejecutar UNA SOLA VEZ en Supabase > SQL Editor, después de dayz-integration.sql.
 -- No modifica las tablas de perfiles ni expone eventos de otros jugadores.
 
@@ -98,7 +106,9 @@ $$;
 
 revoke all on function public.get_my_dayz_dashboard() from public, anon;
 grant execute on function public.get_my_dayz_dashboard() to authenticated;
-\n\n-- Atlanta DayZ: logros desbloqueados visibles en perfiles públicos.
+
+
+-- Atlanta DayZ: logros desbloqueados visibles en perfiles públicos.
 -- Ejecutar nuevamente en Supabase > SQL Editor para actualizar la función.
 -- Solo devuelve nombre, descripción y clave de logros completados; nunca expone BI UID ni eventos.
 -- Usa la misma normalización de BI UID que get_my_dayz_dashboard().
