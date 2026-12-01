@@ -63,6 +63,7 @@ input:focus,textarea:focus,button:focus-visible,a:focus-visible{outline:2px soli
 <div class="profile-head"><div class="avatar-wrap"><img id="public-avatar" class="avatar" alt="Foto de perfil" hidden><div id="public-avatar-fallback" class="avatar avatar-fallback">AD</div><img id="public-avatar-frame" class="avatar-frame" alt="" hidden></div><div style="min-width:0"><h2 id="public-name" class="player-name">Jugador</h2><span id="public-vip" class="vip">Sin VIP</span><p id="public-member-since" class="muted small" style="margin:8px 0 0"></p></div></div>
 <h3>Sobre el jugador</h3><div class="steam-card"><p id="public-bio" style="margin:0;white-space:pre-wrap;overflow-wrap:anywhere"></p><p id="public-no-bio" class="muted small" hidden>Este jugador todavía no agregó una descripción.</p></div>
 <h3>Perfil de Steam</h3><div class="steam-card"><strong id="public-steam-id">SteamID64 no configurado</strong><p style="margin:9px 0 0"><a id="public-steam-link" href="#" target="_blank" rel="noopener noreferrer" hidden>Ver perfil en Steam ↗</a></p></div>
+<section class="dayz-panel" style="margin-top:22px"><h3>Atlanta DayZ · Estadísticas</h3><p id="public-dayz-status" class="hint" style="margin-top:0">Consultando estadísticas del servidor…</p><div id="public-dayz-stats" class="dayz-stats" hidden></div></section>
 <h3>🏆 Logros desbloqueados</h3><p id="public-achievements-status" class="muted small">Consultando logros…</p><div id="public-achievements" class="dayz-achievements public-achievements"></div>
 <p id="public-profile-message" class="message" role="status" aria-live="polite"></p>
 </section>
@@ -292,7 +293,24 @@ input:focus,textarea:focus,button:focus-visible,a:focus-visible{outline:2px soli
    const sid=p.steam_id||"";$("public-steam-id").textContent=sid||"SteamID64 no configurado";const link=$("public-steam-link");
    if(/^[0-9]{17}$/.test(sid)){link.href="https://steamcommunity.com/profiles/"+sid+"/";link.hidden=false}else{link.removeAttribute("href");link.hidden=true}
    $("public-profile-message").textContent="";
-   await loadPublicAchievements(id);
+   await Promise.all([loadPublicDayzStats(id),loadPublicAchievements(id)]);
+ }
+ async function loadPublicDayzStats(playerId){
+   const status=$("public-dayz-status"),grid=$("public-dayz-stats");
+   grid.replaceChildren();grid.hidden=true;status.textContent="Consultando estadísticas del servidor…";
+   try{
+     const {data,error}=await client.rpc("get_public_player_dayz_stats",{p_user_id:playerId});
+     if(error)throw error;
+     if(!data?.linked){status.textContent="Este jugador todavía no vinculó su cuenta con DayZ.";return}
+     const stats=data.stats||{};
+     for(const [key,label] of DAYZ_STAT_LABELS){
+       const card=document.createElement("div");card.className="dayz-stat";
+       const value=document.createElement("strong");value.textContent=Number(stats[key]||0).toLocaleString("es-AR");
+       const caption=document.createElement("span");caption.textContent=label;
+       card.append(value,caption);grid.append(card);
+     }
+     grid.hidden=false;status.textContent="Estadísticas registradas en el servidor.";
+   }catch(error){status.textContent="No se pudieron cargar las estadísticas de este jugador."}
  }
  async function loadPublicAchievements(playerId){
    const status=$("public-achievements-status"),list=$("public-achievements");
