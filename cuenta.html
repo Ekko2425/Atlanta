@@ -103,6 +103,7 @@ input:focus,textarea:focus,button:focus-visible,a:focus-visible{outline:2px soli
 <div class="actions">
 <button id="admin-complete-achievements" class="primary" type="button">Completar todos mis logros</button>
 <button id="admin-reset-achievements" class="secondary" type="button">Resetear logros manuales</button>
+<button id="admin-recover-achievement-points" class="secondary" type="button">Recuperar puntos de logros</button>
 </div>
 <p id="admin-achievement-message" class="message" role="status" aria-live="polite"></p>
 </section>
@@ -296,6 +297,13 @@ input:focus,textarea:focus,button:focus-visible,a:focus-visible{outline:2px soli
    catch(e){msg(out,"No se pudieron restablecer los logros: "+e.message,"error")}
    finally{b.disabled=false}
  });
+ $("admin-recover-achievement-points").addEventListener("click",async()=>{
+   if(!confirm("¿Recuperar una sola vez las recompensas de todos los logros? Confirmaste que antes habías completado todos manualmente. No modifica compras ni puntos gastados."))return;
+   const b=$("admin-recover-achievement-points"),out=$("admin-achievement-message");b.disabled=true;msg(out,"Recuperando recompensas…");
+   try{const {data,error}=await client.rpc("admin_recover_my_achievement_points");if(error)throw error;await loadProfileFrames();msg(out,"Listo: se recuperaron "+data+" recompensa(s). El saldo ya contempla las compras anteriores.","success")}
+   catch(e){msg(out,"No se pudieron recuperar los puntos: "+e.message,"error")}
+   finally{b.disabled=false}
+  });
  $("admin-player-search").addEventListener("input",renderAdminPlayers);
  $("admin-refresh").addEventListener("click",refreshAdminPlayers);
  const requestedProfileId=new URLSearchParams(location.search).get("profile");
