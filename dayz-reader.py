@@ -14,7 +14,7 @@ from urllib.request import Request, urlopen
 
 import paramiko
 
-UID = r"[A-Za-z0-9_=-]{44}"
+UID = r"[A-Za-z0-9_=-]{41,44}"
 UID_RE = re.compile(UID)
 PLAYER_UID_RE = re.compile(r"\bid=(" + UID + r")")
 CHAT_RE = re.compile(
@@ -254,7 +254,10 @@ def main():
 
                 chat = CHAT_RE.search(line)
                 if chat:
-                    link_attempts.append({"code": chat.group(3).upper(), "uid": chat.group(2)})
+                    chat_uid = chat.group(2)
+                    # El ID del chat puede terminar en "_c="; ese sufijo no pertenece al BI UID.
+                    bi_uid = chat_uid[:-3] if chat_uid.endswith("_c=") else chat_uid
+                    link_attempts.append({"code": chat.group(3).upper(), "uid": bi_uid})
 
                 parsed = parse_event(line, file_date, remote_path, offset + relative_offset)
                 if parsed:
