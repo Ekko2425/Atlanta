@@ -1,10 +1,18 @@
--- Atlanta DayZ: progresión Constructor II y III, corregida. Ejecutar en Supabase SQL Editor.
+-- Atlanta DayZ: Constructor II y Constructor III con desbloqueo encadenado.
+-- Constructor II: requiere completar Constructor (10) y alcanza 50 construcciones.
+-- Constructor III: requiere completar Constructor II (50) y alcanza 200 construcciones.
+-- Estos logros no suman puntos: no se modifica ningún sistema de puntos.
 
-insert into public.dayz_achievement_definitions (achievement_key, name, description, rule, active)
+insert into public.dayz_achievement_definitions
+  (achievement_key, name, description, rule, active)
 values
- ('builder_2','Constructor II','Completá 50 construcciones. Se habilita tras Constructor (10).','{\"event_type\":\"construction_completed\",\"uid_field\":\"player_uid\",\"target\":50}'::jsonb,true),
- ('builder_3','Constructor III','Completá 200 construcciones. Se habilita tras Constructor II (50).','{\"event_type\":\"construction_completed\",\"uid_field\":\"player_uid\",\"target\":200}'::jsonb,true)
-on conflict (achievement_key) do update set name=excluded.name, description=excluded.description, rule=excluded.rule, active=excluded.active;
+  ('builder_2', 'Constructor II', 'Completá 50 construcciones. Se habilita al completar Constructor.', '{"event_type":"construction_completed","uid_field":"player_uid","target":50}'::jsonb, true),
+  ('builder_3', 'Constructor III', 'Completá 200 construcciones. Se habilita al completar Constructor II.', '{"event_type":"construction_completed","uid_field":"player_uid","target":200}'::jsonb, true)
+on conflict (achievement_key) do update
+set name = excluded.name,
+    description = excluded.description,
+    rule = excluded.rule,
+    active = excluded.active;
 
 -- Atlanta DayZ: panel privado de estadísticas, logros y vinculación.
 -- Ejecutar UNA SOLA VEZ en Supabase > SQL Editor, después de dayz-integration.sql.
@@ -75,9 +83,15 @@ begin
         'achievement_key', d.achievement_key,
         'name', d.name,
         'description', d.description,
-        'progress', case when d.achievement_key = 'builder_2' and (select count(*) from public.dayz_events e where e.event_type='construction_completed' and e.player_uid=v_bi_uid) < 10 then 0 when d.achievement_key = 'builder_3' and (select count(*) from public.dayz_events e where e.event_type='construction_completed' and e.player_uid=v_bi_uid) < 50 then 0 else least(p.current_progress, (d.rule->>'target')::bigint) end,
+        'progress', case
+          when d.achievement_key = 'builder_2' and (select count(*) from public.dayz_events e where e.event_type = 'construction_completed' and e.player_uid = v_bi_uid) < 10 then 0
+          when d.achievement_key = 'builder_3' and (select count(*) from public.dayz_events e where e.event_type = 'construction_completed' and e.player_uid = v_bi_uid) < 50 then 0
+          else least(p.current_progress, (d.rule->>'target')::bigint)
+        end,
         'target', (d.rule->>'target')::bigint,
-        'unlocked', p.current_progress >= (d.rule->>'target')::bigint and (d.achievement_key <> 'builder_2' or (select count(*) from public.dayz_events e where e.event_type='construction_completed' and e.player_uid=v_bi_uid) >= 10) and (d.achievement_key <> 'builder_3' or (select count(*) from public.dayz_events e where e.event_type='construction_completed' and e.player_uid=v_bi_uid) >= 50)
+        'unlocked', p.current_progress >= (d.rule->>'target')::bigint
+          and (d.achievement_key <> 'builder_2' or (select count(*) from public.dayz_events e where e.event_type = 'construction_completed' and e.player_uid = v_bi_uid) >= 10)
+          and (d.achievement_key <> 'builder_3' or (select count(*) from public.dayz_events e where e.event_type = 'construction_completed' and e.player_uid = v_bi_uid) >= 50)
       )
       order by d.achievement_key
     ),
@@ -173,7 +187,11 @@ begin
       ) = v_normalized_uid
   ) p
   where d.active = true
-    and p.current_progress >= (d.rule->>'target')::bigint and (d.achievement_key <> 'builder_2' or (select count(*) from public.dayz_events e where e.event_type='construction_completed' and regexp_replace(regexp_replace(e.player_uid,'^id=',''),'_c=
+    and p.current_progress >= (d.rule->>'target')::bigint
+    and (d.achievement_key <> 'builder_2' or (
+      select count(*) from public.dayz_events e
+      where e.event_type = 'construction_completed'
+        and regexp_replace(regexp_replace(e.player_uid, '^id=', ''), '_c=
 
   return jsonb_build_object('linked', true, 'achievements', v_achievements);
 end;
@@ -181,7 +199,12 @@ $$;
 
 revoke all on function public.get_public_player_achievements(uuid) from public;
 grant execute on function public.get_public_player_achievements(uuid) to anon, authenticated;
-,'')=v_normalized_uid) >= 10) and (d.achievement_key <> 'builder_3' or (select count(*) from public.dayz_events e where e.event_type='construction_completed' and regexp_replace(regexp_replace(e.player_uid,'^id=',''),'_c=
+, '') = v_normalized_uid
+    ) >= 10)
+    and (d.achievement_key <> 'builder_3' or (
+      select count(*) from public.dayz_events e
+      where e.event_type = 'construction_completed'
+        and regexp_replace(regexp_replace(e.player_uid, '^id=', ''), '_c=
 
   return jsonb_build_object('linked', true, 'achievements', v_achievements);
 end;
@@ -189,7 +212,8 @@ $$;
 
 revoke all on function public.get_public_player_achievements(uuid) from public;
 grant execute on function public.get_public_player_achievements(uuid) to anon, authenticated;
-,'')=v_normalized_uid) >= 50);
+, '') = v_normalized_uid
+    ) >= 50);
 
   return jsonb_build_object('linked', true, 'achievements', v_achievements);
 end;
@@ -197,3 +221,4 @@ $$;
 
 revoke all on function public.get_public_player_achievements(uuid) from public;
 grant execute on function public.get_public_player_achievements(uuid) to anon, authenticated;
+
