@@ -146,7 +146,7 @@ input:focus,textarea:focus,button:focus-visible,a:focus-visible{outline:2px soli
    }
    grid.hidden=false;
  }
- function renderDayzAchievements(rows){
+ function renderDayzAchievements(rows,stats={}){
    const container=$("dayz-achievements");container.replaceChildren();
    const pending=(rows||[]).filter(item=>!item.unlocked);
    if(!pending.length){const p=document.createElement("p");p.className="muted small";p.textContent="¡Completaste todos los logros disponibles!";container.append(p);return}
@@ -175,7 +175,7 @@ input:focus,textarea:focus,button:focus-visible,a:focus-visible{outline:2px soli
      }
      const content=document.createElement("div");content.className="dayz-achievement-content";
      const head=document.createElement("div");head.className="dayz-achievement-head";
-     const name=document.createElement("strong");name.textContent=item.name;
+     const name=document.createElement("strong");const locked=(item.achievement_key==="builder_2"&&Number(stats.constructions||0)<10)||(item.achievement_key==="builder_3"&&Number(stats.constructions||0)<50);name.textContent=(locked?"🔒 ":"")+item.name;
      const state=document.createElement("span");state.className="dayz-state";state.textContent="En progreso";
      head.append(name,state);
      const pointValue=document.createElement("span");pointValue.className="dayz-points-uncompleted";pointValue.textContent="+"+(achievementPoints[item.achievement_key]||0)+" puntos";
@@ -201,7 +201,7 @@ input:focus,textarea:focus,button:focus-visible,a:focus-visible{outline:2px soli
        msg($("dayz-message"),"Tu cuenta todavía no está vinculada con DayZ.");
      }else{
        $("dayz-link-panel").hidden=true;$("dayz-linked-panel").hidden=false;
-       renderDayzStats(data.stats||{});renderDayzAchievements(data.achievements||[]);
+       renderDayzStats(data.stats||{});renderDayzAchievements(data.achievements||[],data.stats||{});
        msg($("dayz-message"),"Estadísticas actualizadas.","success");
      }
    }catch(error){
