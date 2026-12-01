@@ -73,7 +73,9 @@
      const badge=document.createElement("span");badge.className="unlocked";badge.textContent="✓ Completado";
      head.append(name,badge);
      const description=document.createElement("p");description.textContent=item.description;
-     content.append(head,description);card.append(content);list.append(card);
+     const achievementPoints={first_connection:10,regular_survivor:30,first_kill:20,hunter:50,builder:30,builder_2:50,builder_3:120,expressive:20};
+     const reward=document.createElement("p");reward.className="hint";reward.style.color="#f0b779";reward.style.fontWeight="800";reward.textContent="Recompensa obtenida: +"+(achievementPoints[item.achievement_key]||0)+" puntos";
+     content.append(head,description,reward);card.append(content);list.append(card);
    }
  }catch(error){say("No se pudieron cargar tus logros. Intentá nuevamente más tarde.")}
 })();
