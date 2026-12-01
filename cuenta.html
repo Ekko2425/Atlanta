@@ -97,6 +97,15 @@ input:focus,textarea:focus,button:focus-visible,a:focus-visible{outline:2px soli
 <section id="admin-vip-panel" class="admin-panel" hidden>
 <h3>Administración VIP</h3>
 <p class="hint">Panel privado de administración de Atlanta. Los cambios se guardan en Supabase.</p>
+<section class="dayz-panel" id="admin-achievement-tools" style="margin:16px 0">
+<h3>Herramientas de logros</h3>
+<p class="hint">Estas acciones afectan solamente a tu cuenta de administrador. No modifican eventos ADM ni estadísticas reales del servidor.</p>
+<div class="actions">
+<button id="admin-complete-achievements" class="primary" type="button">Completar todos mis logros</button>
+<button id="admin-reset-achievements" class="secondary" type="button">Resetear logros manuales</button>
+</div>
+<p id="admin-achievement-message" class="message" role="status" aria-live="polite"></p>
+</section>
 <div class="admin-toolbar"><input id="admin-player-search" type="search" maxlength="50" placeholder="Buscar jugador por nombre o SteamID64"><button id="admin-refresh" class="secondary" type="button">Actualizar</button></div>
 <div id="admin-player-list" class="admin-player-list"></div>
 <p id="admin-vip-message" class="message" role="status" aria-live="polite"></p>
@@ -273,6 +282,20 @@ input:focus,textarea:focus,button:focus-visible,a:focus-visible{outline:2px soli
  $("admin-update-form").addEventListener("submit",async e=>{e.preventDefault();const title=$("admin-update-title").value.trim(),description=$("admin-update-description").value.trim();const {error}=await client.from("atlanta_updates").insert({title,description});if(error)contentMessage(error.message,"error");else{e.target.reset();contentMessage("Actualización publicada.","success")}});
  document.querySelectorAll("[data-admin-content-tab]").forEach(b=>b.onclick=()=>{const isT=b.dataset.adminContentTab==="tutorials";$("admin-tutorials-section").hidden=!isT;$("admin-updates-section").hidden=isT});
 
+ $("admin-complete-achievements").addEventListener("click",async()=>{
+   if(!confirm("¿Completar todos los logros de tu cuenta de administrador? No se modificarán eventos ni estadísticas ADM."))return;
+   const b=$("admin-complete-achievements"),out=$("admin-achievement-message");b.disabled=true;msg(out,"Aplicando logros…");
+   try{const {data,error}=await client.rpc("admin_complete_my_achievements");if(error)throw error;await loadDayzDashboard();await loadProfileFrames();msg(out,"Listo: "+data+" logro(s) completado(s) manualmente.","success")}
+   catch(e){msg(out,"No se pudieron completar los logros: "+e.message,"error")}
+   finally{b.disabled=false}
+ });
+ $("admin-reset-achievements").addEventListener("click",async()=>{
+   if(!confirm("¿Restablecer los logros completados manualmente? Los logros que ya correspondan por tus eventos reales seguirán desbloqueados."))return;
+   const b=$("admin-reset-achievements"),out=$("admin-achievement-message");b.disabled=true;msg(out,"Restableciendo logros manuales…");
+   try{const {data,error}=await client.rpc("admin_reset_my_achievements");if(error)throw error;await loadDayzDashboard();await loadProfileFrames();msg(out,"Listo: se quitaron "+data+" desbloqueo(s) manual(es).","success")}
+   catch(e){msg(out,"No se pudieron restablecer los logros: "+e.message,"error")}
+   finally{b.disabled=false}
+ });
  $("admin-player-search").addEventListener("input",renderAdminPlayers);
  $("admin-refresh").addEventListener("click",refreshAdminPlayers);
  const requestedProfileId=new URLSearchParams(location.search).get("profile");
