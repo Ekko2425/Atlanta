@@ -378,8 +378,7 @@ input:focus,textarea:focus,button:focus-visible,a:focus-visible{outline:2px soli
        const name=document.createElement("strong");name.textContent=item.name;
        const state=document.createElement("span");state.className="public-achievement-state";state.textContent="✓ Completado";
        const description=document.createElement("p");description.textContent=item.description;
-       const reward=document.createElement("p");reward.className="dayz-points-uncompleted";reward.textContent="Recompensa: +"+(achievementPoints[item.achievement_key]||0)+" puntos";
-       head.append(name,state);content.append(head,description,reward);card.append(content);list.append(card);
+       head.append(name,state);content.append(head,description);card.append(content);list.append(card);
      }
    }catch(error){status.textContent="No se pudieron cargar los logros de este jugador."}
  }
